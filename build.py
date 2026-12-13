@@ -1,0 +1,188 @@
+"""Ahmad's private domain dashboard.
+
+Every day (GitHub Actions): read domains.txt, look up each name in the official registry (RDAP: registrar,
+registration date, expiry date, status), merge overrides.csv (manual expiry, price, platforms, notes),
+build the dashboard page, encrypt it with DASH_PASSWORD (AES-256-GCM, key from PBKDF2-SHA256) and write
+docs/index.html. Without the password the published page is unreadable.
+Then e-mail an alert when a domain is 60, 30, 14 or 7 days (or fewer) from expiry; each step is sent once.
+"""
+import base64
+import csv
+import json
+import os
+import smtplib
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timezone
+from email.mime.text import MIMEText
+from pathlib import Path
+
+import requests
+
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / "data.json"            # last good lookup per domain (kept when a lookup fails)
+SENT = ROOT / "alerts_sent.json"     # alert steps already e-mailed
+STEPS = (60, 30, 14, 7)
+RED, ORANGE = 30, 60                 # days left: red <= 30, orange <= 60, green above
+UA = {"User-Agent": "domain-dashboard/1.0 (personal portfolio)"}
+
+
+def domains():
+    out = []
+    for line in (ROOT / "domains.txt").read_text(encoding="utf-8").splitlines():
+        d = line.strip().lower()
+        if d and not d.startswith("#") and d not in out:
+            out.append(d)
+    return out
+
+
+def overrides():
+    p = ROOT / "overrides.csv"
+    if not p.exists():
+        return {}
+    return {r["domain"].strip().lower(): r for r in csv.DictReader(open(p, encoding="utf-8")) if r.get("domain")}
+
+
+def _registrar(js):
+    for e in js.get("entities", []) or []:
+        if "registrar" in (e.get("roles") or []):
+            for v in ((e.get("vcardArray") or [None, []])[1] or []):
+                if v and v[0] == "fn" and v[3]:
+                    return v[3]
+            for p in e.get("publicIds", []) or []:
+                if p.get("identifier"):
+                    return f"IANA {p['identifier']}"
+    return ""
+
+
+def lookup(d):
+    """RDAP via rdap.org (it redirects to the registry of each extension)."""
+    for attempt in range(3):
+        try:
+            r = requests.get(f"https://rdap.org/domain/{d}", headers=UA, timeout=30, allow_redirects=True)
+            if r.status_code == 404:
+                return {"found": False}
+            if r.status_code == 429:
+                time.sleep(5 * (attempt + 1))
+                continue
+            r.raise_for_status()
+            js = r.json()
+            ev = {e.get("eventAction"): (e.get("eventDate") or "")[:10] for e in js.get("events", []) or []}
+            return {"found": True, "registrar": _registrar(js), "created": ev.get("registration", ""),
+                    "expires": ev.get("expiration", ""), "updated": ev.get("last changed", ""),
+                    "status": [s.lower() for s in js.get("status", []) or []]}
+        except Exception as e:
+            err = str(e)[:120]
+            time.sleep(3)
+    return {"error": err if "err" in locals() else "lookup failed"}
+
+
+def build_rows():
+    old = json.loads(DATA.read_text(encoding="utf-8")) if DATA.exists() else {}
+    ov = overrides()
+    names = domains()
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        res = dict(zip(names, ex.map(lookup, names)))
+    today = date.today()
+    rows, store = [], {}
+    for d in names:
+        r = res[d]
+        if "error" in r and d in old:                 # keep yesterday's data if the registry did not answer
+            r = dict(old[d], stale=True)
+        store[d] = {k: v for k, v in r.items() if k != "stale"}
+        o = ov.get(d, {})
+        expires = (o.get("expires") or "").strip() or r.get("expires", "")
+        registrar = (o.get("registrar") or "").strip() or r.get("registrar", "")
+        days = None
+        if expires:
+            try:
+                days = (date.fromisoformat(expires[:10]) - today).days
+            except ValueError:
+                pass
+        st = r.get("status", []) or []
+        flag = ("deleting" if any("pending delete" in s or "redemption" in s for s in st) else
+                "free" if r.get("found") is False else "")
+        light = ("grey" if days is None else "red" if days <= RED else "orange" if days <= ORANGE else "green")
+        rows.append({"domain": d, "tld": d.split(".", 1)[1] if "." in d else "", "registrar": registrar,
+                     "created": r.get("created", ""), "expires": expires[:10], "days": days, "light": light,
+                     "status": ", ".join(st), "flag": flag, "manual": bool((o.get("expires") or "").strip()),
+                     "stale": bool(r.get("stale")), "error": r.get("error", ""),
+                     "price": (o.get("price") or "").strip(), "platforms": (o.get("platforms") or "").strip(),
+                     "notes": (o.get("notes") or "").strip()})
+    DATA.write_text(json.dumps(store, indent=1, ensure_ascii=False), encoding="utf-8")
+    rows.sort(key=lambda x: (x["days"] is None, x["days"] if x["days"] is not None else 0, x["domain"]))
+    return rows
+
+
+def encrypt(plain, password):
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+    salt, iv = os.urandom(16), os.urandom(12)
+    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=250000).derive(password.encode())
+    ct = AESGCM(key).encrypt(iv, plain.encode("utf-8"), None)
+    b = lambda x: base64.b64encode(x).decode()
+    return {"salt": b(salt), "iv": b(iv), "ct": b(ct), "iter": 250000}
+
+
+def write_page(rows):
+    pw = os.getenv("DASH_PASSWORD", "")
+    if not pw:
+        sys.exit("DASH_PASSWORD is not set: refusing to publish an unencrypted page")
+    payload = json.dumps({"rows": rows, "built": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")},
+                         ensure_ascii=False)
+    blob = encrypt(payload, pw)
+    tpl = (ROOT / "template.html").read_text(encoding="utf-8")
+    (ROOT / "docs").mkdir(exist_ok=True)
+    (ROOT / "docs" / "index.html").write_text(tpl.replace("__BLOB__", json.dumps(blob)), encoding="utf-8")
+    (ROOT / "docs" / ".nojekyll").write_text("")
+
+
+def alerts(rows):
+    sent = json.loads(SENT.read_text(encoding="utf-8")) if SENT.exists() else {}
+    due = []
+    for r in rows:
+        if r["days"] is None or r["days"] < -45:
+            continue
+        key = f"{r['domain']}|{r['expires']}"         # a renewal gives a new expiry date, so alerts start again
+        done = set(sent.get(key, []))
+        step = next((s for s in sorted(STEPS) if r["days"] <= s), None)
+        if step is not None and step not in done:
+            due.append((r, step))
+            sent[key] = sorted(done | {s for s in STEPS if s >= step})
+    if not due:
+        print("no alerts")
+        SENT.write_text(json.dumps(sent, indent=1), encoding="utf-8")
+        return
+    user, pw, to = os.getenv("EMAIL_USER"), os.getenv("EMAIL_APP_PASSWORD"), os.getenv("EMAIL_TO")
+    if not (user and pw and to):
+        print(f"{len(due)} alerts due but e-mail secrets are not set; nothing marked as sent")
+        return
+    url = os.getenv("DASH_URL", "")
+    tips = {60: "سوّقه الآن: راسل المشترين المحتملين أو خفّض السعر.",
+            30: "قرّر قريباً: جدّد إن كان يستحق، أو خفّض السعر بقوة، أو اتركه.",
+            14: "اقترب الموعد: جدّد الآن أو احذفه من منصات البيع.",
+            7: "أيام قليلة: جدّد اليوم أو احذفه من Sedo وAtom وAfternic."}
+    items = "".join(
+        f"<li style='margin:8px 0'><b dir='ltr'>{r['domain']}</b> · ينتهي {r['expires']} "
+        f"({r['days']} يوم) · {r['registrar'] or 'المسجّل غير معروف'}<br><span style='color:#555'>{tips[s]}</span></li>"
+        for r, s in sorted(due, key=lambda x: x[0]["days"]))
+    html = (f"<div dir='rtl' style='font-family:Arial,sans-serif;font-size:15px'>"
+            f"<h2>دومينات تقترب من الانتهاء ({len(due)})</h2><ul>{items}</ul>"
+            + (f"<p><a href='{url}'>افتح الداشبورد</a></p>" if url else "") + "</div>")
+    msg = MIMEText(html, "html", "utf-8")
+    msg["Subject"] = f"تنبيه انتهاء: {len(due)} دومين"
+    msg["From"], msg["To"] = user, to
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
+        s.login(user, pw)
+        s.sendmail(user, [x.strip() for x in to.split(",")], msg.as_string())
+    SENT.write_text(json.dumps(sent, indent=1), encoding="utf-8")
+    print(f"alert e-mail sent for {len(due)} domains")
+
+
+if __name__ == "__main__":
+    rows = build_rows()
+    print(f"{len(rows)} domains, {sum(r['error'] != '' for r in rows)} lookups failed")
+    write_page(rows)
+    alerts(rows)

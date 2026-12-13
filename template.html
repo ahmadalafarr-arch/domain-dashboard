@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>محفظة الدومينات</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mute:#6b7280;--line:#e5e7eb;--red:#dc2626;--orange:#ea8a0c;--green:#16a34a;--grey:#9ca3af;--acc:#1f4fd1}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--ink:#eef0f4;--mute:#9aa1ad;--line:#272b35;--acc:#7aa2ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:0}.sub{color:var(--mute);font-size:13px}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;transition:.15s}
+.tile:hover,.tile.on{border-color:var(--acc)}.tile b{display:block;font-size:26px}.tile span{color:var(--mute);font-size:13px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:middle}
+.d-red{background:var(--red);box-shadow:0 0 0 3px #dc262633}.d-orange{background:var(--orange);box-shadow:0 0 0 3px #ea8a0c33}
+.d-green{background:var(--green);box-shadow:0 0 0 3px #16a34a33}.d-grey{background:var(--grey)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 11px}
+#q{flex:1;min-width:200px}button{cursor:pointer}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:820px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12.5px;color:var(--mute);font-weight:600;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}
+tr:last-child td{border-bottom:0}tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.dom{font-weight:600;direction:ltr;unicode-bidi:isolate}.dom a{color:inherit;text-decoration:none}.dom a:hover{color:var(--acc)}
+.days{font-weight:700}.t-red{color:var(--red)}.t-orange{color:var(--orange)}.t-green{color:var(--green)}
+.tag{font-size:11.5px;padding:2px 7px;border-radius:20px;background:color-mix(in srgb,var(--mute) 15%,transparent);color:var(--mute);margin-inline-start:4px}
+.warn{background:#dc262622;color:var(--red)}.note{color:var(--mute);font-size:13px;white-space:normal;min-width:160px}
+.ltr{direction:ltr;unicode-bidi:isolate}
+#lock{max-width:360px;margin:16vh auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px;text-align:center}
+#lock input{width:100%;margin:14px 0 10px}#lock button{width:100%;background:var(--acc);color:#fff;border:0}
+#err{color:var(--red);font-size:13px;min-height:18px}#app{display:none}
+</style>
+</head>
+<body>
+<div id="lock">
+  <h1>محفظة الدومينات</h1>
+  <div class="sub">صفحة خاصة. أدخل كلمة المرور.</div>
+  <form id="f"><input id="pw" type="password" autocomplete="current-password" autofocus><button>فتح</button></form>
+  <div id="err"></div>
+</div>
+<div id="app" class="wrap">
+  <header>
+    <div><h1>محفظة الدومينات</h1><div class="sub" id="built"></div></div>
+    <button id="out">قفل</button>
+  </header>
+  <div class="tiles" id="tiles"></div>
+  <div class="bar">
+    <input id="q" placeholder="ابحث عن دومين أو مسجّل أو ملاحظة…">
+    <select id="fr"><option value="">كل المسجّلين</option></select>
+    <select id="ft"><option value="">كل الامتدادات</option></select>
+    <button id="csv">تصدير CSV</button>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr>
+      <th data-k="light"></th><th data-k="domain">الدومين</th><th data-k="days">المتبقي</th><th data-k="expires">ينتهي</th>
+      <th data-k="registrar">المسجّل</th><th data-k="created">تاريخ التسجيل</th><th data-k="price">السعر</th>
+      <th data-k="platforms">المنصات</th><th data-k="status">الحالة</th><th data-k="notes">ملاحظات</th>
+    </tr></thead><tbody id="tb"></tbody>
+  </table></div>
+</div>
+<script>
+const BLOB=__BLOB__;
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(pw){
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(BLOB.salt),iterations:BLOB.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(BLOB.iv)},key,b64(BLOB.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+let D,rows,sortK="days",sortD=1,light="";
+const LBL={red:"أقل من 30 يوماً",orange:"31 إلى 60 يوماً",green:"أكثر من 60 يوماً",grey:"تاريخ غير معروف"};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function start(data){
+  D=data;rows=D.rows;
+  document.getElementById("lock").style.display="none";document.getElementById("app").style.display="block";
+  document.getElementById("built").textContent="آخر تحديث: "+D.built+" · "+rows.length+" دومين";
+  const fill=(id,vals)=>{const s=document.getElementById(id);[...new Set(vals.filter(Boolean))].sort().forEach(v=>s.add(new Option(v,v)))};
+  fill("fr",rows.map(r=>r.registrar));fill("ft",rows.map(r=>"."+r.tld));
+  ["q","fr","ft"].forEach(id=>document.getElementById(id).addEventListener("input",draw));
+  document.querySelectorAll("th").forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortD=sortK===k?-sortD:1;sortK=k;draw()});
+  document.getElementById("csv").onclick=csv;
+  tiles();draw();
+}
+function tiles(){
+  const c=k=>rows.filter(r=>r.light===k).length;
+  const t=[["","الكل",rows.length,""],["red","قريب جداً",c("red"),"d-red"],["orange","قريب",c("orange"),"d-orange"],["green","بعيد",c("green"),"d-green"],["grey","غير معروف",c("grey"),"d-grey"]];
+  const el=document.getElementById("tiles");
+  el.innerHTML=t.map(([k,l,n,d])=>`<div class="tile${light===k?" on":""}" data-l="${k}" title="${k?LBL[k]:""}"><b>${n}</b><span>${d?`<i class="dot ${d}"></i> `:""}${l}</span></div>`).join("");
+  el.querySelectorAll(".tile").forEach(x=>x.onclick=()=>{light=x.dataset.l;tiles();draw()});
+}
+function view(){
+  const q=document.getElementById("q").value.trim().toLowerCase(),fr=document.getElementById("fr").value,ft=document.getElementById("ft").value;
+  const rank={red:0,orange:1,green:2,grey:3};
+  return rows.filter(r=>(!light||r.light===light)&&(!fr||r.registrar===fr)&&(!ft||"."+r.tld===ft)&&
+    (!q||[r.domain,r.registrar,r.notes,r.platforms,r.status].join(" ").toLowerCase().includes(q)))
+   .sort((a,b)=>{let x=a[sortK],y=b[sortK];
+     if(sortK==="light"){x=rank[x];y=rank[y]}
+     if(sortK==="days"||sortK==="price"){x=x===""||x==null?Infinity:+x;y=y===""||y==null?Infinity:+y}
+     return (x>y?1:x<y?-1:0)*sortD||a.domain.localeCompare(b.domain)});
+}
+function draw(){
+  document.getElementById("tb").innerHTML=view().map(r=>{
+    const tags=(r.manual?'<span class="tag">يدوي</span>':"")+(r.stale?'<span class="tag">بيانات أمس</span>':"")+
+      (r.flag==="deleting"?'<span class="tag warn">قيد الحذف</span>':"")+(r.flag==="free"?'<span class="tag warn">غير مسجّل!</span>':"")+
+      (r.error&&!r.stale?'<span class="tag warn">تعذّر الفحص</span>':"");
+    return `<tr><td><i class="dot d-${r.light}" title="${LBL[r.light]}"></i></td>
+      <td class="dom"><a href="https://${esc(r.domain)}" target="_blank" rel="noopener">${esc(r.domain)}</a>${tags}</td>
+      <td class="days t-${r.light}">${r.days==null?"—":r.days<0?"انتهى منذ "+(-r.days)+" يوم":r.days+" يوم"}</td><td class="ltr">${esc(r.expires)||"—"}</td>
+      <td>${esc(r.registrar)||"—"}</td><td class="ltr">${esc(r.created)||"—"}</td>
+      <td class="ltr">${r.price?"$"+esc(r.price):"—"}</td><td>${esc(r.platforms)||"—"}</td>
+      <td class="note ltr">${esc(r.status)||"—"}</td><td class="note">${esc(r.notes)}</td></tr>`}).join("");
+}
+function csv(){
+  const k=["domain","days","expires","registrar","created","price","platforms","status","notes"];
+  const out=[k.join(",")].concat(view().map(r=>k.map(x=>'"'+String(r[x]??"").replace(/"/g,'""')+'"').join(",")));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+out.join("\n")],{type:"text/csv"}));a.download="domains.csv";a.click();
+}
+document.getElementById("f").onsubmit=async e=>{e.preventDefault();
+  try{const pw=document.getElementById("pw").value;const d=await unlock(pw);try{sessionStorage.setItem("dd",pw)}catch(_){}start(d)}
+  catch(_){document.getElementById("err").textContent="كلمة المرور غير صحيحة"}};
+document.getElementById("out").onclick=()=>{try{sessionStorage.removeItem("dd")}catch(_){}location.reload()};
+(async()=>{let p=null;try{p=sessionStorage.getItem("dd")}catch(_){}if(p){try{start(await unlock(p))}catch(_){}}})();
+</script>
+</body>
+</html>

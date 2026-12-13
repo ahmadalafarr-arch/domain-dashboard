@@ -1,0 +1,33 @@
+name: update dashboard
+on:
+  schedule:
+    - cron: "40 4 * * *"     # daily, ~05:40 Berlin
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: dashboard
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Look up domains, build encrypted page, send alerts
+        env:
+          DASH_PASSWORD: ${{ secrets.DASH_PASSWORD }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          DASH_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: python build.py
+      - name: Save
+        run: |
+          git config user.name "dashboard-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs data.json alerts_sent.json 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "update $(date -u +%F)"
+          git push
