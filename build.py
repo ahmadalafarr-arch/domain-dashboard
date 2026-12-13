@@ -56,15 +56,36 @@ def _registrar(js):
     return ""
 
 
-def lookup(d):
-    """RDAP via rdap.org (it redirects to the registry of each extension)."""
-    for attempt in range(3):
+_BOOT = None
+
+
+def rdap_base(tld):
+    """Registry RDAP server for an extension, from IANA's official bootstrap list."""
+    global _BOOT
+    if _BOOT is None:
+        _BOOT = {}
         try:
-            r = requests.get(f"https://rdap.org/domain/{d}", headers=UA, timeout=30, allow_redirects=True)
+            for tlds, urls in requests.get("https://data.iana.org/rdap/dns.json", headers=UA, timeout=30).json()["services"]:
+                for t in tlds:
+                    _BOOT[t.lower()] = urls[0].rstrip("/") + "/"
+        except Exception as e:
+            print(f"IANA bootstrap failed: {e}")
+    return _BOOT.get(tld, "https://rdap.org/")
+
+
+def lookup(d):
+    """RDAP straight from the registry of each extension (fallback: rdap.org)."""
+    base = rdap_base(d.rsplit(".", 1)[-1])
+    err = "lookup failed"
+    for attempt in range(4):
+        url = (base if attempt < 3 else "https://rdap.org/") + f"domain/{d}"
+        try:
+            r = requests.get(url, headers=UA, timeout=40, allow_redirects=True)
             if r.status_code == 404:
                 return {"found": False}
             if r.status_code == 429:
-                time.sleep(5 * (attempt + 1))
+                err = "rate limited"
+                time.sleep(8 * (attempt + 1))
                 continue
             r.raise_for_status()
             js = r.json()
@@ -73,16 +94,16 @@ def lookup(d):
                     "expires": ev.get("expiration", ""), "updated": ev.get("last changed", ""),
                     "status": [s.lower() for s in js.get("status", []) or []]}
         except Exception as e:
-            err = str(e)[:120]
-            time.sleep(3)
-    return {"error": err if "err" in locals() else "lookup failed"}
+            err = f"{type(e).__name__}"
+            time.sleep(4 * (attempt + 1))
+    return {"error": err}
 
 
 def build_rows():
     old = json.loads(DATA.read_text(encoding="utf-8")) if DATA.exists() else {}
     ov = overrides()
     names = domains()
-    with ThreadPoolExecutor(max_workers=6) as ex:
+    with ThreadPoolExecutor(max_workers=3) as ex:
         res = dict(zip(names, ex.map(lookup, names)))
     today = date.today()
     rows, store = [], {}
@@ -161,6 +182,8 @@ def alerts(rows):
     if not (user and pw and to):
         print(f"{len(due)} alerts due but e-mail secrets are not set; nothing marked as sent")
         return
+    print(f"mail check: user {len(user)} chars, ascii={user.isascii()}, gmail={user.lower().endswith('@gmail.com')}; "
+          f"app password {len(pw)} chars, letters-only={pw.isalpha()}, ascii={pw.isascii()}")
     url = os.getenv("DASH_URL", "")
     tips = {60: "سوّقه الآن: راسل المشترين المحتملين أو خفّض السعر.",
             30: "قرّر قريباً: جدّد إن كان يستحق، أو خفّض السعر بقوة، أو اتركه.",
