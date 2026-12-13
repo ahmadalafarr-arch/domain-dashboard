@@ -201,7 +201,12 @@ def alerts(rows):
     msg["From"], msg["To"] = user, to
     for attempt in range(3):
         try:
-            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as s:
+            if attempt == 0:
+                s = smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30)
+            else:                                     # second route: port 587 with STARTTLS
+                s = smtplib.SMTP("smtp.gmail.com", 587, timeout=30)
+                s.ehlo(); s.starttls(); s.ehlo()
+            with s:
                 s.login(user, pw)
                 s.sendmail(user, [x.strip() for x in to.split(",")], msg.as_string())
             break
