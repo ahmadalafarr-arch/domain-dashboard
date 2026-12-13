@@ -115,6 +115,8 @@ def build_rows():
         o = ov.get(d, {})
         expires = (o.get("expires") or "").strip() or r.get("expires", "")
         registrar = (o.get("registrar") or "").strip() or r.get("registrar", "")
+        if registrar.lower().startswith("dropcatch.com"):     # DropCatch uses hundreds of numbered shell registrars
+            registrar = "DropCatch.com"
         days = None
         if expires:
             try:
