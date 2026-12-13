@@ -155,7 +155,9 @@ def alerts(rows):
         print("no alerts")
         SENT.write_text(json.dumps(sent, indent=1), encoding="utf-8")
         return
-    user, pw, to = os.getenv("EMAIL_USER"), os.getenv("EMAIL_APP_PASSWORD"), os.getenv("EMAIL_TO")
+    user = (os.getenv("EMAIL_USER") or "").strip()
+    pw = (os.getenv("EMAIL_APP_PASSWORD") or "").replace(" ", "").strip()
+    to = (os.getenv("EMAIL_TO") or "").strip() or user
     if not (user and pw and to):
         print(f"{len(due)} alerts due but e-mail secrets are not set; nothing marked as sent")
         return
@@ -174,15 +176,28 @@ def alerts(rows):
     msg = MIMEText(html, "html", "utf-8")
     msg["Subject"] = f"تنبيه انتهاء: {len(due)} دومين"
     msg["From"], msg["To"] = user, to
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
-        s.login(user, pw)
-        s.sendmail(user, [x.strip() for x in to.split(",")], msg.as_string())
+    for attempt in range(3):
+        try:
+            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as s:
+                s.login(user, pw)
+                s.sendmail(user, [x.strip() for x in to.split(",")], msg.as_string())
+            break
+        except smtplib.SMTPAuthenticationError as e:
+            print(f"e-mail login refused by Gmail ({e.smtp_code}): check EMAIL_USER / EMAIL_APP_PASSWORD")
+            return
+        except Exception as e:
+            print(f"e-mail attempt {attempt + 1} failed: {type(e).__name__}: {e}")
+            time.sleep(10)
+    else:
+        print("e-mail not sent; alerts stay pending for tomorrow")
+        return
     SENT.write_text(json.dumps(sent, indent=1), encoding="utf-8")
     print(f"alert e-mail sent for {len(due)} domains")
 
 
 if __name__ == "__main__":
     rows = build_rows()
-    print(f"{len(rows)} domains, {sum(r['error'] != '' for r in rows)} lookups failed")
+    bad = [f"{r['domain']} ({r['error']})" for r in rows if r["error"]]
+    print(f"{len(rows)} domains, {len(bad)} lookups failed: " + "; ".join(bad))
     write_page(rows)
     alerts(rows)
