@@ -40,7 +40,7 @@ tr:last-child td{border-bottom:0}tbody tr:hover{background:color-mix(in srgb,var
 <div id="lock">
   <h1>محفظة الدومينات</h1>
   <div class="sub">صفحة خاصة. أدخل كلمة المرور.</div>
-  <form id="f"><input id="pw" type="password" autocomplete="current-password" autofocus><button>فتح</button></form>
+  <form id="f"><input type="text" name="username" value="dashboard" autocomplete="username" hidden><input id="pw" type="password" autocomplete="current-password" autofocus><label style="display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px;margin-bottom:12px"><input id="rem" type="checkbox" checked style="width:auto;margin:0">تذكّرني على هذا الجهاز</label><button>فتح</button></form>
   <div id="err"></div>
 </div>
 <div id="app" class="wrap">
@@ -121,10 +121,10 @@ function csv(){
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+out.join("\n")],{type:"text/csv"}));a.download="domains.csv";a.click();
 }
 document.getElementById("f").onsubmit=async e=>{e.preventDefault();
-  try{const pw=document.getElementById("pw").value;const d=await unlock(pw);try{sessionStorage.setItem("dd",pw)}catch(_){}start(d)}
+  try{const pw=document.getElementById("pw").value;const d=await unlock(pw);try{(document.getElementById("rem").checked?localStorage:sessionStorage).setItem("dd",pw)}catch(_){}start(d)}
   catch(_){document.getElementById("err").textContent="كلمة المرور غير صحيحة"}};
-document.getElementById("out").onclick=()=>{try{sessionStorage.removeItem("dd")}catch(_){}location.reload()};
-(async()=>{let p=null;try{p=sessionStorage.getItem("dd")}catch(_){}if(p){try{start(await unlock(p))}catch(_){}}})();
+document.getElementById("out").onclick=()=>{try{sessionStorage.removeItem("dd");localStorage.removeItem("dd")}catch(_){}location.reload()};
+(async()=>{let p=null;try{p=localStorage.getItem("dd")||sessionStorage.getItem("dd")}catch(_){}if(p){try{start(await unlock(p))}catch(_){try{localStorage.removeItem("dd")}catch(_){}}}})();
 </script>
 </body>
 </html>
