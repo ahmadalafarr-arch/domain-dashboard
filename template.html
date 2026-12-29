@@ -78,7 +78,7 @@ details.box{background:var(--card);border:1px solid var(--line);border-radius:12
       <th data-k="light"></th><th data-k="domain">الدومين</th><th data-k="days">المتبقي</th><th data-k="expires">ينتهي</th>
       <th data-k="score">النقاط</th><th data-k="rec">التوصية</th><th data-k="renew_cost">التجديد</th>
       <th data-k="registrar">المسجّل</th><th data-k="category">التصنيف</th><th data-k="price">السعر</th>
-      <th data-k="platforms">المنصات</th><th data-k="why">لماذا</th><th data-k="notes">ملاحظات</th>
+      <th data-k="platforms">المنصات</th><th data-k="why">لماذا</th><th>علامة تجارية</th><th data-k="notes">ملاحظات</th>
     </tr></thead><tbody id="tb"></tbody>
   </table></div>
 </div>
@@ -106,6 +106,7 @@ function start(data){
   tiles();kpis();draw();
 }
 const CAT={short:"قصير المدى",mid:"متوسط المدى",long:"طويل المدى",trend:"تريند",liquid:"سريع البيع",own:"مشروع شخصي",geo:"جغرافي",unset:"بلا تصنيف"};
+const tm=d=>{const w=encodeURIComponent(d.split(".")[0]);return `<a class="tag" target="_blank" rel="noopener" href="https://tmsearch.uspto.gov/search/search-results?query=${w}&section=default">أمريكا</a><a class="tag" target="_blank" rel="noopener" href="https://euipo.europa.eu/eSearch/#basic/1+1+1+1/100+100+100+100/${w}">أوروبا</a>`};
 const money=v=>v==null?"—":(v<0?"-":"")+"$"+Math.abs(v).toLocaleString("en-US",{maximumFractionDigits:0});
 function kpis(){
   const k=D.kpi||{};if(!Object.keys(k).length){document.getElementById("kpis").innerHTML='<div class="kpi"><span>سجل التكاليف لم يُضف بعد</span></div>';return}
@@ -151,7 +152,7 @@ function draw(){
       <td class="ltr">$${r.renew_cost}${r.renew_est?' <span class="tag">تقديري</span>':""}</td>
       <td>${esc(r.registrar)||"—"}</td><td>${esc(CAT[r.category||"unset"]||r.category)}</td>
       <td class="ltr">${r.price?"$"+esc(r.price):"—"}</td><td>${esc(r.platforms)||"—"}</td>
-      <td class="why">${(r.why||[]).map(esc).join("<br>")}</td><td class="note">${esc(r.notes)}</td></tr>`}).join("");
+      <td class="why">${(r.why||[]).map(esc).join("<br>")}</td><td>${tm(r.domain)}</td><td class="note">${esc(r.notes)}</td></tr>`}).join("");
 }
 function csv(){
   const k=["domain","days","expires","score","rec_txt","renew_cost","registrar","category","price","platforms","notes"];

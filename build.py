@@ -196,6 +196,13 @@ def write_page(rows, kpi=None, sold=None):
     (ROOT / "docs" / ".nojekyll").write_text("")
 
 
+def tm_links(domain):
+    w = domain.split(".", 1)[0]
+    return ("<br><span style='font-size:13px'>فحص العلامة التجارية: "
+            f"<a href='https://tmsearch.uspto.gov/search/search-results?query={w}&section=default'>أمريكا (USPTO)</a> · "
+            f"<a href='https://euipo.europa.eu/eSearch/#basic/1+1+1+1/100+100+100+100/{w}'>أوروبا (EUIPO)</a></span>")
+
+
 def alerts(rows):
     sent = json.loads(SENT.read_text(encoding="utf-8")) if SENT.exists() else {}
     due = []
@@ -233,7 +240,8 @@ def alerts(rows):
         cost = f" · التجديد ~${r['renew_cost']:g}{' (تقديري)' if r.get('renew_est') else ''}"
         return (f"<br><b>التوصية: {r['rec_txt']}</b>{sc}{cost}"
                 + (f"<br><span style='color:#555;font-size:13px'>{why}</span>" if why else "")
-                + "<br><span style='color:#555;font-size:13px'>اسأل نفسك: لو كان متاحاً اليوم، هل كنت ستشتريه؟</span>")
+                + "<br><span style='color:#555;font-size:13px'>اسأل نفسك: لو كان متاحاً اليوم، هل كنت ستشتريه؟</span>"
+                + tm_links(r["domain"]))
     items = "".join(
         f"<li style='margin:10px 0'><b dir='ltr'>{r['domain']}</b> · ينتهي {r['expires']} "
         f"({r['days']} يوم) · {r['registrar'] or 'المسجّل غير معروف'}<br><span style='color:#555'>{tips[s]}</span>"
