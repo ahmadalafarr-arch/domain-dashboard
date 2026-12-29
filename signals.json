@@ -804,5 +804,105 @@
   "parked": [
    "io"
   ]
+ },
+ "popove.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "lockssolutions.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "thanksmobile.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "powerdetox.net": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "de"
+  ],
+  "live": [
+   "de"
+  ],
+  "parked": []
+ },
+ "advertiseagent.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "codespot.net": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "org",
+   "io",
+   "co",
+   "ai",
+   "de",
+   "us"
+  ],
+  "live": [
+   "org",
+   "io"
+  ],
+  "parked": [
+   "ai",
+   "us"
+  ]
+ },
+ "outfitshop.net": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "de"
+  ],
+  "live": [],
+  "parked": [
+   "de"
+  ]
+ },
+ "thehand.net": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "org",
+   "co",
+   "ai",
+   "app",
+   "de",
+   "us"
+  ],
+  "live": [
+   "ai",
+   "app",
+   "de",
+   "us"
+  ],
+  "parked": []
+ },
+ "unitenews.com": {
+  "checked": "2026-12-29",
+  "reg": [
+   "org",
+   "us"
+  ],
+  "live": [],
+  "parked": []
+ },
+ "ahmadalafar.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
  }
 }
