@@ -13,7 +13,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
-import dns.resolver
 import requests
 
 ROOT = Path(__file__).resolve().parent
@@ -39,26 +38,23 @@ SERVICE = ("gutter", "fence", "remodel", "concrete", "electric", "contractor", "
            "company", "yacht", "carrental", "salon", "spa", "restaurant", "dentist", "doctor", "therapy")
 
 
-def _resolver():
-    r = dns.resolver.Resolver()
-    r.nameservers = ["1.1.1.1", "8.8.8.8"]
-    r.lifetime = r.timeout = 6
-    return r
-
-
-RES = _resolver()
+DOH = ("https://dns.google/resolve", "https://cloudflare-dns.com/dns-query")
 
 
 def registered(fqdn):
-    try:
-        RES.resolve(fqdn, "NS")
-        return True
-    except (dns.resolver.NXDOMAIN,):
-        return False
-    except dns.resolver.NoAnswer:
-        return True          # the zone exists (e.g. only SOA) -> registered
-    except Exception:
-        return None          # unknown (timeout): not counted
+    """True / False from DNS-over-HTTPS (NXDOMAIN = not registered); None if no resolver answered."""
+    for url in DOH:
+        try:
+            r = requests.get(url, params={"name": fqdn, "type": "NS"}, timeout=10,
+                             headers={"accept": "application/dns-json", **UA})
+            st = r.json().get("Status")
+        except Exception:
+            continue
+        if st == 3:
+            return False
+        if st == 0:
+            return True
+    return None
 
 
 def site_state(fqdn):
@@ -79,15 +75,20 @@ def site_state(fqdn):
 
 def _check(domain):
     sld, tld = domain.split(".", 1)
-    reg, live, parked = [], [], []
+    reg, live, parked, unknown = [], [], [], 0
     for t in OTHER:
         if t == tld:
             continue
         f = f"{sld}.{t}"
-        if registered(f):
+        ok = registered(f)
+        if ok is None:
+            unknown += 1
+        if ok:
             reg.append(t)
             s = site_state(f)
             (live if s == "live" else parked if s == "parked" else []).append(t)
+    if unknown > 3:                       # DNS did not answer: do not store a false "nobody registered it"
+        return None
     return {"checked": date.today().isoformat(), "reg": reg, "live": live, "parked": parked}
 
 
@@ -99,7 +100,8 @@ def signals(names):
     if due:
         with ThreadPoolExecutor(max_workers=6) as ex:
             for d, s in zip(due, ex.map(_check, due)):
-                old[d] = s
+                if s is not None:
+                    old[d] = s
     keep = {d: old[d] for d in names if d in old}
     SIG.write_text(json.dumps(keep, indent=1), encoding="utf-8")
     print(f"signals: {len(due)} refreshed, {len(keep)} known")
