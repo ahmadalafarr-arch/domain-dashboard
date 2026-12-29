@@ -94,6 +94,10 @@ def _check(domain):
 
 def signals(names):
     old = json.loads(SIG.read_text(encoding="utf-8")) if SIG.exists() else {}
+    ctl = (registered("google.net"), registered("zq7xk2vplmw9a.com"))
+    print(f"signals: DNS control google.net={ctl[0]} random={ctl[1]}")
+    if ctl != (True, False):                # resolver not trustworthy right now: keep old data
+        return {d: old[d] for d in names if d in old}
     cut = (date.today() - timedelta(days=REFRESH_DAYS)).isoformat()
     due = [d for d in names if old.get(d, {}).get("checked", "") < cut]
     due = sorted(due, key=lambda d: old.get(d, {}).get("checked", ""))[:PER_RUN]
