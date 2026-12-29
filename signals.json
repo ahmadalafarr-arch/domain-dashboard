@@ -316,5 +316,493 @@
   "reg": [],
   "live": [],
   "parked": []
+ },
+ "philadelphiaweddingservices.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "seattlekitchenremodeler.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "thebreach.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "net",
+   "org",
+   "io",
+   "co",
+   "ai",
+   "app",
+   "de"
+  ],
+  "live": [
+   "org",
+   "io"
+  ],
+  "parked": [
+   "de"
+  ]
+ },
+ "forensicagent.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com"
+  ],
+  "live": [],
+  "parked": []
+ },
+ "utilityagent.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "ai"
+  ],
+  "live": [
+   "com"
+  ],
+  "parked": []
+ },
+ "smarttest.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "net",
+   "org",
+   "io",
+   "co",
+   "ai",
+   "app",
+   "de",
+   "info",
+   "us"
+  ],
+  "live": [
+   "de"
+  ],
+  "parked": [
+   "org"
+  ]
+ },
+ "speedest.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "net",
+   "org",
+   "app",
+   "de"
+  ],
+  "live": [
+   "net",
+   "de"
+  ],
+  "parked": [
+   "com",
+   "app"
+  ]
+ },
+ "agentforensics.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "io",
+   "ai"
+  ],
+  "live": [
+   "io"
+  ],
+  "parked": []
+ },
+ "contentstrategy.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "net",
+   "org",
+   "io",
+   "co",
+   "app",
+   "de"
+  ],
+  "live": [],
+  "parked": []
+ },
+ "revenuerecovery.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "net",
+   "org",
+   "io",
+   "ai",
+   "app",
+   "de",
+   "us"
+  ],
+  "live": [
+   "net",
+   "org",
+   "app"
+  ],
+  "parked": [
+   "com",
+   "ai"
+  ]
+ },
+ "fastify.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "net",
+   "org",
+   "io",
+   "co",
+   "ai",
+   "app",
+   "de"
+  ],
+  "live": [
+   "io",
+   "app"
+  ],
+  "parked": [
+   "ai"
+  ]
+ },
+ "repaying.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "net",
+   "co",
+   "de"
+  ],
+  "live": [
+   "de"
+  ],
+  "parked": []
+ },
+ "safepayment.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "net",
+   "org",
+   "io",
+   "co",
+   "ai",
+   "app",
+   "de",
+   "us"
+  ],
+  "live": [
+   "co",
+   "ai"
+  ],
+  "parked": [
+   "de"
+  ]
+ },
+ "domainify.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "io",
+   "co",
+   "ai",
+   "app",
+   "de",
+   "us"
+  ],
+  "live": [
+   "com",
+   "co"
+  ],
+  "parked": [
+   "io",
+   "de",
+   "us"
+  ]
+ },
+ "gridoperations.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "co",
+   "app"
+  ],
+  "live": [
+   "app"
+  ],
+  "parked": []
+ },
+ "verifiedchat.si": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "co"
+  ],
+  "live": [],
+  "parked": []
+ },
+ "gridgrants.com": {
+  "checked": "2026-12-29",
+  "reg": [
+   "org"
+  ],
+  "live": [],
+  "parked": []
+ },
+ "agentsandbox.net": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "org",
+   "io",
+   "co",
+   "ai",
+   "app",
+   "de"
+  ],
+  "live": [
+   "co"
+  ],
+  "parked": [
+   "com",
+   "org",
+   "io",
+   "ai",
+   "app"
+  ]
+ },
+ "actuallyopen.com": {
+  "checked": "2026-12-29",
+  "reg": [
+   "io",
+   "ai"
+  ],
+  "live": [
+   "ai"
+  ],
+  "parked": []
+ },
+ "myvisit.net": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "org",
+   "io",
+   "co",
+   "app",
+   "de",
+   "us"
+  ],
+  "live": [
+   "io"
+  ],
+  "parked": []
+ },
+ "wintract.com": {
+  "checked": "2026-12-29",
+  "reg": [
+   "co",
+   "app",
+   "us"
+  ],
+  "live": [
+   "co",
+   "app",
+   "us"
+  ],
+  "parked": []
+ },
+ "pcbautomation.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "amiragold.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "squaredrone.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "guardviewer.com": {
+  "checked": "2026-12-29",
+  "reg": [
+   "net",
+   "org"
+  ],
+  "live": [
+   "net",
+   "org"
+  ],
+  "parked": []
+ },
+ "gamingcheap.com": {
+  "checked": "2026-12-29",
+  "reg": [
+   "net"
+  ],
+  "live": [],
+  "parked": [
+   "net"
+  ]
+ },
+ "luciadata.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "rcstock.com": {
+  "checked": "2026-12-29",
+  "reg": [
+   "net"
+  ],
+  "live": [
+   "net"
+  ],
+  "parked": []
+ },
+ "bindingiq.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "cassaw.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "hexgel.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "metaavo.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "kraftlounge.com": {
+  "checked": "2026-12-29",
+  "reg": [
+   "net",
+   "de"
+  ],
+  "live": [
+   "net",
+   "de"
+  ],
+  "parked": []
+ },
+ "universalpaywall.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "clipert.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "xalmero.com": {
+  "checked": "2026-12-29",
+  "reg": [
+   "info"
+  ],
+  "live": [],
+  "parked": []
+ },
+ "xinchunhua.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "xylxkj.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "interpretneuralese.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "luxuryyachtrentalsdubai.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "topcvai.com": {
+  "checked": "2026-12-29",
+  "reg": [
+   "info"
+  ],
+  "live": [
+   "info"
+  ],
+  "parked": []
+ },
+ "cosmavie.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "autixa.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "mentixa.com": {
+  "checked": "2026-12-29",
+  "reg": [
+   "net",
+   "app"
+  ],
+  "live": [
+   "net"
+  ],
+  "parked": []
+ },
+ "lirtek.app": {
+  "checked": "2026-12-29",
+  "reg": [
+   "com",
+   "net",
+   "io"
+  ],
+  "live": [
+   "com",
+   "net"
+  ],
+  "parked": [
+   "io"
+  ]
  }
 }
