@@ -20,6 +20,9 @@ from pathlib import Path
 
 import requests
 
+import fin
+import review
+
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data.json"            # last good lookup per domain (kept when a lookup fails)
 SENT = ROOT / "alerts_sent.json"     # alert steps already e-mailed
@@ -138,6 +141,37 @@ def build_rows():
     return rows
 
 
+def enrich(rows):
+    """Add the private ledger (cost, category, offers), market signals, renewal score and recommendation."""
+    try:
+        ledger = fin.load()
+    except Exception as e:
+        print(f"finance ledger not available: {type(e).__name__}: {e}")
+        ledger = {}
+    try:
+        sig = review.signals([r["domain"] for r in rows if r["flag"] != "free"])
+    except Exception as e:
+        print(f"signals failed: {type(e).__name__}: {e}")
+        sig = json.loads(review.SIG.read_text()) if review.SIG.exists() else {}
+    for r in rows:
+        f = ledger.get(r["domain"], {})
+        s = sig.get(r["domain"], {})
+        sc, why = review.score(r["domain"], s, f)
+        rec, rec_txt = review.recommend(r["domain"], sc, f, bool(s))
+        cost, est = review.renewal_cost(r["domain"], f)
+        r.update({"category": f.get("category", ""), "fin_status": (f.get("status") or "held").lower(),
+                  "buy_cost": f.get("buy_cost", ""), "bought": f.get("bought", ""), "offers": f.get("offers", ""),
+                  "best_offer": f.get("best_offer", ""), "renew_cost": cost, "renew_est": est,
+                  "has_cost": bool(f.get("buy_cost")), "score": sc if s else None, "why": why if s else [],
+                  "rec": rec, "rec_txt": rec_txt, "live": s.get("live", []), "reg": s.get("reg", [])})
+        if not r["price"] and f.get("asking"):
+            r["price"] = f["asking"]
+    sold = [{"domain": d, "sold_date": f.get("sold_date", ""), "sold_price": f.get("sold_price", ""),
+             "buy_cost": f.get("buy_cost", ""), "venue": f.get("venue", "")}
+            for d, f in ledger.items() if (f.get("status") or "").lower() == "sold"]
+    return review.kpis(rows, ledger), sorted(sold, key=lambda x: x["sold_date"], reverse=True)
+
+
 def encrypt(plain, password):
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -149,11 +183,11 @@ def encrypt(plain, password):
     return {"salt": b(salt), "iv": b(iv), "ct": b(ct), "iter": 250000}
 
 
-def write_page(rows):
+def write_page(rows, kpi=None, sold=None):
     pw = os.getenv("DASH_PASSWORD", "")
     if not pw:
         sys.exit("DASH_PASSWORD is not set: refusing to publish an unencrypted page")
-    payload = json.dumps({"rows": rows, "built": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")},
+    payload = json.dumps({"rows": rows, "kpi": kpi or {}, "sold": sold or [], "built": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")},
                          ensure_ascii=False)
     blob = encrypt(payload, pw)
     tpl = (ROOT / "template.html").read_text(encoding="utf-8")
@@ -191,9 +225,19 @@ def alerts(rows):
             30: "قرّر قريباً: جدّد إن كان يستحق، أو خفّض السعر بقوة، أو اتركه.",
             14: "اقترب الموعد: جدّد الآن أو احذفه من منصات البيع.",
             7: "أيام قليلة: جدّد اليوم أو احذفه من Sedo وAtom وAfternic."}
+    def rec_line(r):
+        if not r.get("rec_txt"):
+            return ""
+        sc = f" · النقاط {r['score']}/100" if r.get("score") is not None else ""
+        why = "؛ ".join(r.get("why") or [])
+        cost = f" · التجديد ~${r['renew_cost']:g}{' (تقديري)' if r.get('renew_est') else ''}"
+        return (f"<br><b>التوصية: {r['rec_txt']}</b>{sc}{cost}"
+                + (f"<br><span style='color:#555;font-size:13px'>{why}</span>" if why else "")
+                + "<br><span style='color:#555;font-size:13px'>اسأل نفسك: لو كان متاحاً اليوم، هل كنت ستشتريه؟</span>")
     items = "".join(
-        f"<li style='margin:8px 0'><b dir='ltr'>{r['domain']}</b> · ينتهي {r['expires']} "
-        f"({r['days']} يوم) · {r['registrar'] or 'المسجّل غير معروف'}<br><span style='color:#555'>{tips[s]}</span></li>"
+        f"<li style='margin:10px 0'><b dir='ltr'>{r['domain']}</b> · ينتهي {r['expires']} "
+        f"({r['days']} يوم) · {r['registrar'] or 'المسجّل غير معروف'}<br><span style='color:#555'>{tips[s]}</span>"
+        f"{rec_line(r)}</li>"
         for r, s in sorted(due, key=lambda x: x[0]["days"]))
     html = (f"<div dir='rtl' style='font-family:Arial,sans-serif;font-size:15px'>"
             f"<h2>دومينات تقترب من الانتهاء ({len(due)})</h2><ul>{items}</ul>"
@@ -229,5 +273,6 @@ if __name__ == "__main__":
     rows = build_rows()
     bad = [f"{r['domain']} ({r['error']})" for r in rows if r["error"]]
     print(f"{len(rows)} domains, {len(bad)} lookups failed: " + "; ".join(bad))
-    write_page(rows)
+    kpi, sold = enrich(rows)
+    write_page(rows, kpi, sold)
     alerts(rows)
