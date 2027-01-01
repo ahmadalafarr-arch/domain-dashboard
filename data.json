@@ -1021,5 +1021,15 @@
   "status": [
    "client transfer prohibited"
   ]
+ },
+ "cryptographicapi.com": {
+  "found": true,
+  "registrar": "Dynadot Inc",
+  "created": "2027-01-01",
+  "expires": "2028-01-01",
+  "updated": "2027-01-01",
+  "status": [
+   "client transfer prohibited"
+  ]
  }
 }
