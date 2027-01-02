@@ -8,7 +8,7 @@
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mute:#6b7280;--line:#e5e7eb;--red:#dc2626;--orange:#ea8a0c;--green:#16a34a;--grey:#9ca3af;--acc:#1f4fd1}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--ink:#eef0f4;--mute:#9aa1ad;--line:#272b35;--acc:#7aa2ff}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
+*{box-sizing:border-box}html,body{overflow-x:hidden}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
 .wrap{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:22px;margin:0}.sub{color:var(--mute);font-size:13px}
 header{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
@@ -47,7 +47,7 @@ details.box{background:var(--card);border:1px solid var(--line);border-radius:12
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-inline-start:4px solid var(--grey)}
 .card.l-red{border-inline-start-color:var(--red)}.card.l-orange{border-inline-start-color:var(--orange)}.card.l-green{border-inline-start-color:var(--green)}
-.ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ch .dom{font-size:16px;overflow-wrap:anywhere}
+.ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ch .dom{font-size:16px;overflow-wrap:anywhere}.card{min-width:0;overflow:hidden}.card .rec{white-space:normal;max-width:100%;line-height:1.5;display:inline-block}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
 .cell{border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}.cell small{display:block;color:var(--mute);font-size:11px}
 .cell .tag{display:inline-block;margin:2px 0 0 4px}.cell div{font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
