@@ -166,10 +166,54 @@ def enrich(rows):
                   "rec": rec, "rec_txt": rec_txt, "live": s.get("live", []), "reg": s.get("reg", [])})
         if not r["price"] and f.get("asking"):
             r["price"] = f["asking"]
+    mk = marketing()
+    ov = overrides()
+    for r in rows:
+        m = mk.get(r["domain"].lower())
+        o = (ov.get(r["domain"].lower(), {}).get("marketing") or "").strip()
+        if o:                                           # manual entry, e.g. "done|WhatsApp to yacht companies, Nov 2026"
+            k, _, txt = o.partition("|")
+            r.update({"mkt": k.strip() if k.strip() in MKT else "done", "mkt_txt": txt.strip() or (k.strip() if k.strip() not in MKT else "")})
+        elif m and m["m"] != "draft":
+            r["mkt"] = m["m"]
+            parts = []
+            if m["m"] == "scheduled":
+                parts.append(f"تبدأ {m['start']}" if m.get("start") else "موعدها لم يُحدَّد")
+            else:
+                parts.append(f"بدأت {m['start']}")
+                parts.append(f"أُرسل {m['msgs']} إيميل إلى {m['contacted']} من {m['leads']} عميلاً")
+                if m.get("replies"):
+                    parts.append(f"ردود: {m['replies']}")
+            if m["m"] == "done" and m.get("last"):
+                parts.append(f"انتهت {m['last']}")
+            elif m.get("end"):
+                parts.append(f"تنتهي حوالي {m['end']}")
+            if m.get("price"):
+                parts.append(f"سعر الحملة {m['price']}")
+            r["mkt_txt"] = " · ".join(parts)
+        else:
+            r.update({"mkt": "none", "mkt_txt": ""})
     sold = [{"domain": d, "sold_date": f.get("sold_date", ""), "sold_price": f.get("sold_price", ""),
              "buy_cost": f.get("buy_cost", ""), "venue": f.get("venue", "")}
             for d, f in ledger.items() if (f.get("status") or "").lower() == "sold"]
     return review.kpis(rows, ledger), sorted(sold, key=lambda x: x["sold_date"], reverse=True)
+
+
+MKT = ("done", "running", "scheduled", "none")
+MKT_URL = "https://raw.githubusercontent.com/ahmadalafarr-arch/dfh-mailer/main/marketing.enc"
+
+
+def marketing():
+    """Campaign status per domain from the outreach tool (encrypted to this dashboard's public key)."""
+    try:
+        import urllib.request
+        raw = urllib.request.urlopen(MKT_URL, timeout=30).read()
+        data = json.loads(fin.decrypt(raw, fin._priv()).decode("utf-8"))
+        print(f"marketing status: {len(data.get('domains', {}))} domains (as of {data.get('at')})")
+        return data.get("domains", {})
+    except Exception as e:
+        print(f"marketing status not available: {type(e).__name__}: {e}")
+        return {}
 
 
 def encrypt(plain, password):

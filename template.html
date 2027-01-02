@@ -43,6 +43,17 @@ tr:last-child td{border-bottom:0}tbody tr:hover{background:color-mix(in srgb,var
 .sc{font-weight:700;direction:ltr}.why{color:var(--mute);font-size:12px;white-space:normal;min-width:220px}
 .cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.cats span{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 11px;font-size:13px}
 details.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px}details.box summary{cursor:pointer;font-weight:600}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-inline-start:4px solid var(--grey)}
+.card.l-red{border-inline-start-color:var(--red)}.card.l-orange{border-inline-start-color:var(--orange)}.card.l-green{border-inline-start-color:var(--green)}
+.ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ch .dom{font-size:16px;overflow-wrap:anywhere}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.cell{border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0}.cell small{display:block;color:var(--mute);font-size:11px}
+.cell .tag{display:inline-block;margin:2px 0 0 4px}.cell div{font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+.mk{margin-top:8px;border-radius:8px;padding:7px 9px;font-size:13px}.mk b{font-weight:700}.mk bdi{white-space:nowrap}
+.m-done{background:#16a34a1a;color:var(--green)}.m-running{background:#1f4fd11a;color:var(--acc)}.m-scheduled{background:#ea8a0c1a;color:var(--orange)}.m-none{background:#6b72801a;color:var(--mute)}
+.mk span{color:var(--ink);font-weight:400}.more{margin-top:8px;color:var(--mute);font-size:12.5px}.more b{color:var(--ink);font-weight:600}
 #err{color:var(--red);font-size:13px;min-height:18px}#app{display:none}
 </style>
 </head>
@@ -71,16 +82,11 @@ details.box{background:var(--card);border:1px solid var(--line);border-radius:12
     <select id="ft"><option value="">كل الامتدادات</option></select>
     <select id="frc"><option value="">كل التوصيات</option><option value="renew">جدّد وسوّق</option><option value="renew_cheap">جدّد إن كان رخيصاً</option><option value="cut">خفّض السعر</option><option value="drop">اتركه</option><option value="geo">خدمة/جغرافي</option><option value="keep">مشروع شخصي</option><option value="wait">لم يُفحص</option></select>
     <select id="fc"><option value="">كل التصنيفات</option></select>
+    <select id="fm"><option value="">كل حالات التسويق</option><option value="done">تم التسويق</option><option value="running">قيد التسويق الآن</option><option value="scheduled">مدرج للتسويق</option><option value="none">لم يُسوَّق</option></select>
+    <select id="srt"><option value="days">ترتيب: الأقرب انتهاءً</option><option value="domain">ترتيب: الاسم</option><option value="score">ترتيب: النقاط</option><option value="price">ترتيب: السعر</option><option value="renew_cost">ترتيب: تكلفة التجديد</option><option value="mkt">ترتيب: حالة التسويق</option></select>
     <button id="csv">تصدير CSV</button>
   </div>
-  <div class="tbl"><table>
-    <thead><tr>
-      <th data-k="light"></th><th data-k="domain">الدومين</th><th data-k="days">المتبقي</th><th data-k="expires">ينتهي</th>
-      <th data-k="score">النقاط</th><th data-k="rec">التوصية</th><th data-k="renew_cost">التجديد</th>
-      <th data-k="registrar">المسجّل</th><th data-k="category">التصنيف</th><th data-k="price">السعر</th>
-      <th data-k="platforms">المنصات</th><th data-k="why">لماذا</th><th>علامة تجارية</th><th data-k="notes">ملاحظات</th>
-    </tr></thead><tbody id="tb"></tbody>
-  </table></div>
+  <div class="cards" id="tb"></div>
 </div>
 <script>
 const BLOB=__BLOB__;
@@ -100,8 +106,8 @@ function start(data){
   document.getElementById("built").textContent="آخر تحديث: "+D.built+" · "+rows.length+" دومين";
   const fill=(id,vals)=>{const s=document.getElementById(id);[...new Set(vals.filter(Boolean))].sort().forEach(v=>s.add(new Option(v,v)))};
   fill("fr",rows.map(r=>r.registrar));fill("ft",rows.map(r=>"."+r.tld));fill("fc",rows.map(r=>r.category||"unset").map(c=>CAT[c]||c));
-  ["q","fr","ft","frc","fc"].forEach(id=>document.getElementById(id).addEventListener("input",draw));
-  document.querySelectorAll("th").forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortD=sortK===k?-sortD:1;sortK=k;draw()});
+  ["q","fr","ft","frc","fc","fm"].forEach(id=>document.getElementById(id).addEventListener("input",draw));
+  document.getElementById("srt").addEventListener("input",e=>{sortK=e.target.value;sortD=(sortK==="score"||sortK==="price")?-1:1;draw()});
   document.getElementById("csv").onclick=csv;
   tiles();kpis();draw();
 }
@@ -129,33 +135,48 @@ function tiles(){
   el.querySelectorAll(".tile").forEach(x=>x.onclick=()=>{light=x.dataset.l;tiles();draw()});
 }
 function view(){
-  const q=document.getElementById("q").value.trim().toLowerCase(),fr=document.getElementById("fr").value,ft=document.getElementById("ft").value,frc=document.getElementById("frc").value,fc=document.getElementById("fc").value;
+  const q=document.getElementById("q").value.trim().toLowerCase(),fr=document.getElementById("fr").value,ft=document.getElementById("ft").value,frc=document.getElementById("frc").value,fc=document.getElementById("fc").value,fm=document.getElementById("fm").value;
   const rank={red:0,orange:1,green:2,grey:3};
-  return rows.filter(r=>(!light||r.light===light)&&(!fr||r.registrar===fr)&&(!ft||"."+r.tld===ft)&&(!frc||r.rec===frc)&&(!fc||(CAT[r.category||"unset"]||r.category)===fc)&&
-    (!q||[r.domain,r.registrar,r.notes,r.platforms,r.status].join(" ").toLowerCase().includes(q)))
+  return rows.filter(r=>(!light||r.light===light)&&(!fr||r.registrar===fr)&&(!ft||"."+r.tld===ft)&&(!frc||r.rec===frc)&&(!fc||(CAT[r.category||"unset"]||r.category)===fc)&&(!fm||(r.mkt||"none")===fm)&&
+    (!q||[r.domain,r.registrar,r.notes,r.platforms,r.status,r.mkt_txt].join(" ").toLowerCase().includes(q)))
    .sort((a,b)=>{let x=a[sortK],y=b[sortK];
      if(sortK==="light"){x=rank[x];y=rank[y]}
      if(sortK==="score"){x=x==null?-1:x;y=y==null?-1:y}
      if(sortK==="why"){x=(x||[]).length;y=(y||[]).length}
+     if(sortK==="mkt"){const m={running:0,scheduled:1,done:2,none:3};x=m[x||"none"];y=m[y||"none"]}
      if(sortK==="days"||sortK==="price"||sortK==="renew_cost"){x=x===""||x==null?Infinity:+x;y=y===""||y==null?Infinity:+y}
      return (x>y?1:x<y?-1:0)*sortD||a.domain.localeCompare(b.domain)});
 }
+const MK={done:"تم التسويق",running:"قيد التسويق الآن",scheduled:"مدرج للتسويق",none:"لم يُسوَّق"};
 function draw(){
   document.getElementById("tb").innerHTML=view().map(r=>{
     const tags=(r.manual?'<span class="tag">يدوي</span>':"")+(r.stale?'<span class="tag">بيانات أمس</span>':"")+
       (r.flag==="deleting"?'<span class="tag warn">قيد الحذف</span>':"")+(r.flag==="free"?'<span class="tag warn">غير مسجّل!</span>':"")+
       (r.error&&!r.stale?'<span class="tag warn">تعذّر الفحص</span>':"");
-    return `<tr><td><i class="dot d-${r.light}" title="${LBL[r.light]}"></i></td>
-      <td class="dom"><a href="https://${esc(r.domain)}" target="_blank" rel="noopener">${esc(r.domain)}</a>${tags}</td>
-      <td class="days t-${r.light}">${r.days==null?"—":r.days<0?"انتهى منذ "+(-r.days)+" يوم":r.days+" يوم"}</td><td class="ltr">${esc(r.expires)||"—"}</td>
-      <td class="sc">${r.score==null?"—":r.score}</td><td><span class="rec r-${r.rec}" title="${esc(r.rec_txt)}">${esc(r.rec_txt)}</span></td>
-      <td class="ltr">$${r.renew_cost}${r.renew_est?' <span class="tag">تقديري</span>':""}</td>
-      <td>${esc(r.registrar)||"—"}</td><td>${esc(CAT[r.category||"unset"]||r.category)}</td>
-      <td class="ltr">${r.price?"$"+esc(r.price):"—"}</td><td>${esc(r.platforms)||"—"}</td>
-      <td class="why">${(r.why||[]).map(esc).join("<br>")}</td><td>${tm(r.domain)}</td><td class="note">${esc(r.notes)}</td></tr>`}).join("");
+    const c=(l,v,cls="")=>`<div class="cell"><small>${l}</small><div class="${cls}">${v}</div></div>`;
+    const m=r.mkt||"none";
+    return `<div class="card l-${r.light}">
+      <div class="ch"><i class="dot d-${r.light}" title="${LBL[r.light]}"></i>
+        <span class="dom"><a href="https://${esc(r.domain)}" target="_blank" rel="noopener">${esc(r.domain)}</a></span>${tags}
+        <span class="rec r-${r.rec}" title="${esc(r.rec_txt)}">${esc(r.rec_txt)}</span></div>
+      <div class="cells">
+        ${c("المتبقي",r.days==null?"—":r.days<0?"انتهى منذ "+(-r.days)+" يوم":r.days+" يوم","t-"+r.light)}
+        ${c("ينتهي",esc(r.expires)||"—","ltr")}
+        ${c("النقاط",r.score==null?"—":r.score,"ltr")}
+        ${c("التجديد","$"+r.renew_cost+(r.renew_est?' <span class="tag">تقديري</span>':""),"ltr")}
+        ${c("السعر",r.price?"$"+esc(r.price):"—","ltr")}
+        ${c("المسجّل",esc(r.registrar)||"—")}
+        ${c("التصنيف",esc(CAT[r.category||"unset"]||r.category))}
+        ${c("المنصات",esc(r.platforms)||"—")}
+        ${c("علامة تجارية",tm(r.domain))}
+      </div>
+      <div class="mk m-${m}"><b>${MK[m]}</b>${r.mkt_txt?` <span>· ${esc(r.mkt_txt).replace(/(\d{4}-\d{2}-\d{2}|\$\d[\d,.]*)/g,'<bdi class="ltr">$1</bdi>')}</span>`:""}</div>
+      ${(r.why||[]).length?`<div class="more"><b>لماذا:</b> ${(r.why||[]).map(esc).join(" · ")}</div>`:""}
+      ${r.notes?`<div class="more"><b>ملاحظات:</b> ${esc(r.notes)}</div>`:""}
+    </div>`}).join("")||'<div class="sub">لا نتائج</div>';
 }
 function csv(){
-  const k=["domain","days","expires","score","rec_txt","renew_cost","registrar","category","price","platforms","notes"];
+  const k=["domain","days","expires","score","rec_txt","renew_cost","registrar","category","price","platforms","mkt","mkt_txt","notes"];
   const out=[k.join(",")].concat(view().map(r=>k.map(x=>'"'+String(r[x]??"").replace(/"/g,'""')+'"').join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+out.join("\n")],{type:"text/csv"}));a.download="domains.csv";a.click();
 }
