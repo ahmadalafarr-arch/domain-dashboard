@@ -807,20 +807,22 @@
   "found": true,
   "registrar": "Dynadot Inc",
   "created": "2025-11-22",
-  "expires": "2027-11-22",
-  "updated": "2026-11-23",
+  "expires": "2026-11-22",
+  "updated": "2027-01-01",
   "status": [
-   "client transfer prohibited"
+   "client transfer prohibited",
+   "redemption period"
   ]
  },
  "cassaw.com": {
   "found": true,
   "registrar": "Dynadot Inc",
   "created": "2025-11-22",
-  "expires": "2027-11-22",
-  "updated": "2026-11-23",
+  "expires": "2026-11-22",
+  "updated": "2027-01-01",
   "status": [
-   "client transfer prohibited"
+   "client transfer prohibited",
+   "redemption period"
   ]
  },
  "metaavo.com": {

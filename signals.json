@@ -1,4 +1,16 @@
 {
+ "cassaw.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
+ "hexgel.com": {
+  "checked": "2026-12-29",
+  "reg": [],
+  "live": [],
+  "parked": []
+ },
  "komaxo.com": {
   "checked": "2026-12-29",
   "reg": [],
@@ -678,18 +690,6 @@
   "parked": []
  },
  "bindingiq.com": {
-  "checked": "2026-12-29",
-  "reg": [],
-  "live": [],
-  "parked": []
- },
- "cassaw.com": {
-  "checked": "2026-12-29",
-  "reg": [],
-  "live": [],
-  "parked": []
- },
- "hexgel.com": {
   "checked": "2026-12-29",
   "reg": [],
   "live": [],
